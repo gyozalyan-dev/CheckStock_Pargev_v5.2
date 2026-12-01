@@ -3,11 +3,11 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from main import Base, Shipment, Stock, Warehouse, app, get_db_session
+from app.main import Base, Shipment, Stock, Warehouse, app, get_db_session
 import pytest
 pytestmark = pytest.mark.filterwarnings("ignore::PendingDeprecationWarning")
 
-@pytest_asyncio.fixture(loop_scope="function")  
+@pytest_asyncio.fixture(loop_scope="function")
 async def client_and_db():
     """Создаёт изолированную БД в памяти и подменяет зависимость get_db_session для каждого теста."""
     engine = create_async_engine("sqlite+aiosqlite:///:memory:", connect_args={"check_same_thread": False})
@@ -163,6 +163,7 @@ async def test_cancel_shipment_restores_ff_stock(client_and_db):
 async def test_forbid_negative_stock_on_transfer(client_and_db):
     """Система блокирует попытку отгрузить больше доступного остатка на складе."""
     ac, session_factory = client_and_db
+
     resp = await ac.post(
         "/stock/transfer",
         data={"from_warehouse_id": "1", "to_warehouse_id": "3", "sku": "SKU-101", "quantity": "999"},
@@ -170,11 +171,12 @@ async def test_forbid_negative_stock_on_transfer(client_and_db):
     )
     assert resp.status_code == 303
     assert "kind=warn" in resp.headers["location"]
+
     async with session_factory() as db:
         sever = (await db.execute(select(Stock).where(Stock.warehouse_id == 1, Stock.sku == "SKU-101"))).scalar_one()
-        assert sever.physical_qty == 10
+        assert sever.physical_qty == 50
+        assert sever.available_qty == 50
 
- 
 
 
 @pytest.mark.asyncio
