@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>CheckStock — Оперативный учёт</title><style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000000;
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+            font-size: 14px;
+        }
+
+        .wrapper {
+            max-width: 910px;
+            margin: 10px 0 10px 12px;
+            padding: 0 8px;
+        }
+        .page-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 10px 12px;
+        }
+
+        .page-row .wrapper {
+            flex: 1 1 auto;
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+        }
+        .msg-box {
+            width: 380px;
+            flex: 0 0 380px;
+            margin-top: 29px;
+            background: lightblue;
+            border: 2px solid #1e3a8a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            min-height: 460px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: none;
+        }
+        .msg-box-title {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e3a8a;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 5px;
+        }
+        .msg-box-screen {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+
+        .msg-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            border-radius: 5px;
+            font-size: 12px;
+            line-height: 1.35;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+        .msg-item.ok { background: #f0fdf4; border-color: #86efac; }
+        .msg-item.err { background: #fef2f2; border-color: #fca5a5; }
+        .msg-item.warn { background: #fefce8; border-color: #fde047; }
+        .tri-green { color: #16a34a; font-size: 13px; flex-shrink: 0; }
+        .tri-red { color: #dc2626; font-size: 13px; flex-shrink: 0; }
+        .tri-yellow { color: #eab308; font-size: 13px; flex-shrink: 0; }
+        .msg-time { color: #64748b; font-size: 11px; margin-left: auto; flex-shrink: 0; }
+
+        .page-row > .msg-box {
+             width: 360px;
+             flex: 0 0 360px;
+             margin-top: 31px;
+             height: 556px;
+             margin-left: -14px;
+             border-left: none;
+             border-top-left-radius: 0;
+             border-bottom-left-radius: 0;
+        }
+
+
+        .tabs-container.narrow-mode {
+            max-width: 400px;
+            margin:10px auto;
+            padding: 0 8px;
+        }
+
+        .btn-download {
+            background-color: #10b981;
+            color: white;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+            margin-left: auto;
+            margin-bottom: 4px;
+        }
+        .win-tabs-bar {
+            display: flex;
+            align-items: flex-end;
+            gap: -2px;
+            padding-left: 4px;
+            padding-right: 0px;
+            position: relative;
+            z-index: 3;
+        }
+        .win-tab {
+            padding: 6px 14px 5px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            color: gold;
+            background: #93c5fd;
+            border: 0px solid #93c5fd;
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            position: relative;
+            top: 1px;
+            user-select: none;
+        }
+        .win-tab:hover { background: #bfdbfe; }
+        .win-tab {
+            border: none;
+            background: darkcyan;
+            border-right: 1px solid green;
+            border-radius: 6px 6px 0px 0px;
+            margin-right: 0;
+        }
+        .win-tab:first-child {
+            border-top-left-radius: 8px;
+        }
+        .win-tab:last-child {
+            border-top-right-radius: 8px;
+            border-right: none;
+        }
+
+        .tab-panel {
+            display: none;
+            background: lightblue;
+            border: 0px solid #1e3a8a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            min-height: 430px;
+            flex-direction: column;
+            position: relative;
+            z-index: 2;
+            box-shadow: 4px 4px 0px #93c5fd, 5px 5px 0px #1e3a8a, 8px 8px 0px #bfdbfe, 9px 9px 0px #1e3a8a;
+        }
+
+
+        .win-tab:hover { background: #bfdbfe; }
+        .win-tab.active {
+            background: lightblue;
+            color: #1e3a8a;
+            border: 0px solid #1e3a8a;
+            border-bottom: 4px solid lightblue;
+            padding: 8px 16px 6px 16px;
+            top: 4px;
+            margin-bottom: -1px;
+            z-index: 4;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.2);
+        }
+
+        .tab-panel {
+            display: none;
+            background: lightblue;
+            border: 0px solid #1e3a8a;
+            border-radius: 8px 0px 0px 0px;
+            padding: 0px 14px;
+            min-height: 470px;
+            flex-direction: column;
+            position: relative;
+            z-index: 2;
+            box-shadow: none;
+        }
+        .tab-panel.active { display: flex; }
+
+        .left-tables {
+            display: flex;
+            flex-direction: column;
+            gap: -4px;
+            width: 100%;
+        }
+        .card {
+
+            background: lightblue;
+            border-radius: 8px;
+            padding: 10px 12px;
+            border: 0px solid #3b82f6;
+            margin-bottom: 0px;
+            display: flex;
+            flex-direction: column;
+        }
+        .card h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #1e3a8a;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 5px;
+        }
+        .form-sheet {
+            max-width: 600px;
+            width: 100%;
+            margin: 4px auto;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        .form-sheet h3 {
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            color: #1e3a8a;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 6px;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; }
+        th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f8fafc; color: #475569; font-weight: 600; position: sticky; top: 0; z-index: 2; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-transit { background: #fef3c7; color: #92400e; }
+        .badge-fbs { background: #dbeafe; color: #1e40af; }
+        .badge-done { background: #e2e8f0; color: #475569; }
+        .badge-mkt { background: #f3e8ff; color: #6b21a8; }
+
+        .form-group { margin-bottom: 11px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #1e293b; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 7px 9px; border: 1px solid #94a3b8;
+            border-radius: 5px; font-size: 13px; background: white;
+        }
+        .btn {
+            width: 100%; padding: 9px; border: none; border-radius: 5px;
+            font-size: 13px; font-weight: 600; cursor: pointer; color: white; margin-top: 8px;
+        }
+        .btn-blue { background-color: #2563eb; }
+        .btn-orange { background-color: #ea580c; }
+        .btn-green { background-color: #16a34a; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 5px; border: none; cursor: pointer; font-weight: 600; color: white; }
+        .btn-red { background-color: #dc2626; }
+        .btn-gray { background-color: #64748b; }
+        .btn-download {
+            background-color: #10b981;
+            color: white;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+            margin-left: auto;
+            margin-bottom: 4px;
+            white-space: nowrap;
+        }
+        .btn-download:hover { background-color: #059669; }
+        #tab-income,
+        #tab-transfer,
+        #tab-warehouses {
+            max-width: 675px;
+            width: 100%;
+        }
+        #tab-log {
+            height: 552px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+<div class="page-row">
+<div class="wrapper">
+    <div id="toast_banner" style="display:none; padding:9px 14px; border-radius:8px; margin-bottom:8px; font-weight:600; font-size:13px; justify-content:space-between; align-items:center;">
+        <span id="toast_text"></span>
+        <button type="button" onclick="document.getElementById('toast_banner').style.display='none'" style="background:none; border:none; font-size:16px; font-weight:bold; cursor:pointer; color:inherit; padding:0 4px;">×</button>
+    </div>
+            <div class="win-tabs-bar">
+            <div class="win-tab active" data-tab="tab-tables" onclick="switchWinTab('tab-tables')">📋 Остатки и путь</div>
+            <div class="win-tab" data-tab="tab-income" onclick="switchWinTab('tab-income')">📥 Приход / возврат</div>
+            <div class="win-tab" data-tab="tab-transfer" onclick="switchWinTab('tab-transfer')">📤 Расход / отправка</div>
+            <div class="win-tab" data-tab="tab-warehouses" onclick="switchWinTab('tab-warehouses')">🏭 Склады ФФ</div>
+            <div class="win-tab" data-tab="tab-log" onclick="switchWinTab('tab-log')">📜 Журнал</div>
+        </div>
+
+        <!-- ЛИЦЕВОЙ СЛОЙ: ОБЕ ТАБЛИЦЫ НА ВСЮ ШИРИНУ -->
+        <div id="tab-tables" class="tab-panel active">
+            <div class="left-tables">
+                <!-- 1. ОСТАТКИ ТОВАРОВ -->
+                <div class="card">
+                    <h3>CheckStock — Оперативный учёт</h3>
+                    <div style="height: 280px; overflow-y: auto; border: 1px solid #94a3b8; border-radius: 6px; background: white;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Арт.</th>
+                                    <th>Товар</th>
+                                    <th>Склад</th>
+                                    <th>Нал.</th>
+                                    <th>FBS</th>
+                                    <th>FBO</th>
+                                    <th>Доступ.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in stocks %}
+                                <tr>
+                                    <td><strong>{{ item.sku }}</strong></td>
+                                    <td>{{ item.name }}</td>
+                                    <td>
+                                        {% if item.warehouse_id in market_ids %}
+                                            {% set src_wh = wh_map.get(item.source_ff_id) %}
+                                            <strong style="font-weight: 800; color: {{ '#7e22ce' if 'WB' in item.warehouse_name else ('#2563eb' if 'Ozon' in item.warehouse_name else '#ca8a04') }};">{{ 'WB' if 'WB' in item.warehouse_name else ('Ozon' if 'Ozon' in item.warehouse_name else ('Яндекс.Маркет' if 'Яндекс' in item.warehouse_name else item.warehouse_name)) }}</strong>
+                                            <span class="badge badge-mkt" style="color:#000000; font-weight:700;">от {{ src_wh.name if src_wh else item.source_ff_id }}</span>
+                                        {% else %}
+                                            {{ item.warehouse_name }}
+                                        {% endif %}
+                                    </td>
+                                    {% if item.warehouse_id in market_ids %}
+                                        <td>—</td>
+                                        <td><strong>{{ item.reserved_qty if item.reserved_qty > 0 else '—' }}</strong></td>
+                                        <td><strong>{{ item.transit_qty if item.transit_qty > 0 else '—' }}</strong></td>
+                                        <td>—</td>
+                                    {% else %}
+                                        <td>{{ item.physical_qty }}</td>
+                                        <td>—</td>
+                                        <td>—</td>
+                                        <td><strong>{{ item.available_qty }}</strong></td>
+                                    {% endif %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. ТОВАРЫ В ПУТИ (ФФ / FBO) -->
+                                <!-- 2. ТОВАРЫ В ПУТИ (ФФ / FBO) -->
+                <div class="card" style="padding-top: 4px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1e293b; padding-top:4px; padding-bottom:6px; margin-bottom:4px; gap:4px;">
+                        <h3 style="margin:0; border:none; padding:0;">2. Товары в пути (ФФ / FBO)</h3>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <span id="selected_sh_label" style="font-size:13px; color:#334155; margin-right:4px;">Отметьте птичкой</span>
+                            <button type="button" id="btn_sh_confirm" class="btn-sm btn-green" style="opacity:0.5; cursor:not-allowed;" disabled onclick="submitSelectedShipment('confirm')">Доставлено</button>
+                            <button type="button" id="btn_sh_cancel" class="btn-sm btn-red" style="opacity:0.5; cursor:not-allowed;" disabled onclick="submitSelectedShipment('cancel')">Отменить</button>
+                        </div>
+                    </div>
+                    <form id="selected_sh_form" method="post" style="display:none;"></form>
+                    <div style="height: 163px; overflow-y: auto; border: 1px solid #94a3b8; border-radius: 6px; background: white;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:28px; text-align:center;">✓</th>
+                                    <th>№</th>
+                                    <th>Тип</th>
+                                    <th>Товар</th>
+                                    <th>Маршрут</th>
+                                    <th>Шт.</th>
+                                    <th>Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sh in shipments %}
+                                {% set s_from = wh_map.get(sh.from_warehouse_id) %}
+                                {% set s_to = wh_map.get(sh.to_warehouse_id) %}
+                                {% set is_active_sh = sh.status in ('IN_TRANSIT', 'RESERVED_FBS') %}
+                                <tr class="sh-row"
+                                    data-id="{{ sh.id }}"
+                                    data-info="#{{ sh.id }} {{ sh.sku }} ({{ sh.quantity }} шт.)"
+                                    data-active="{{ '1' if is_active_sh else '0' }}"
+                                    onclick="selectShipmentRow(this)"
+                                    style="cursor:{{ 'pointer' if is_active_sh else 'default' }};">
+                                    <td style="text-align:center;">
+                                        {% if is_active_sh %}
+                                            <input type="checkbox" class="sh-check" style="width:15px; height:15px; accent-color:#2563eb; cursor:pointer;" onclick="event.stopPropagation(); selectShipmentRow(this.closest('tr'));">
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>#{{ sh.id }}</strong></td>
+                                    <td><strong>{{ 'FBS (Клиент)' if sh.to_warehouse_id == 99 else ('FBO' if '(FBS)' in sh.shipment_type else sh.shipment_type) }}</strong></td>
+                                    <td>{{ sh.sku }} ({{ sh.name }})</td>
+                                    <td>
+                                        {% if sh.to_warehouse_id == 99 %}
+                                            {{ sh.shipment_type }}
+                                        {% elif '(FBS)' in sh.shipment_type %}
+                                            {{ sh.shipment_type }} → {{ s_to.name if s_to else sh.to_warehouse_id }} (FBO)
+                                        {% else %}
+                                            {{ s_from.name if s_from else sh.from_warehouse_id }} → {{ s_to.name if s_to else sh.to_warehouse_id }}
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ sh.quantity }}</strong></td>
+                                    <td>
+                                        {% if sh.status == 'IN_TRANSIT' %}
+                                            <span class="badge badge-transit">В пути</span>
+                                        {% elif sh.status == 'RESERVED_FBS' %}
+                                            <span class="badge badge-fbs">Резерв FBS</span>
+                                        {% elif sh.status == 'DELIVERED' %}
+                                            <span class="badge badge-active">Доставлено</span>
+                                        {% else %}
+                                            <span class="badge badge-done">Отменено</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" style="text-align:center; color:#64748b; padding:16px;">Активных отправок в пути нет</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ВКЛАДКА 2: ПРИХОД / ВОЗВРАТ -->
+        <div id="tab-income" class="tab-panel">
+            <div class="form-sheet">
+                <h3>📥 Приход / возврат на ФФ</h3>
+                <form action="/stock/income" method="post">
+                    <div class="form-group">
+                        <label>Откуда:</label>
+                        <select name="from_warehouse_id">
+                            <option value="0">Поставщик (Новый приход)</option>
+                            <option value="3">WB (Возврат с FBO)</option>
+                            <option value="7">WB (Возврат с FBS)</option>
+                            <option value="4">Ozon (Возврат с FBO)</option>
+                            <option value="8">Ozon (Возврат с FBS)</option>
+                            <option value="5">Яндекс.Маркет (Возврат с FBO)</option>
+                            <option value="9">Яндекс.Маркет (Возврат с FBS)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Куда (Активный ФФ):</label>
+                        <select name="warehouse_id" required>
+                            {% for wh in active_ff_warehouses %}
+                                <option value="{{ wh.id }}">{{ wh.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Артикул / SKU:</label>
+                        <input type="text" name="sku" id="income_sku" placeholder="SKU-101" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Наименование:</label>
+                        <input type="text" name="name" id="income_name" placeholder="Название товара">
+                    </div>
+                    <div class="form-group">
+                        <label>Количество:</label>
+                        <input type="number" name="quantity" value="1" min="1" required>
+                    </div>
+                    <button type="submit" class="btn btn-blue">Оформить приход / возврат</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ВКЛАДКА 3: РАСХОД / ОТПРАВКА -->
+        <div id="tab-transfer" class="tab-panel">
+            <div class="form-sheet">
+                <h3>📤 Расход / отправка</h3>
+                <form action="/stock/transfer" method="post">
+                    <div class="form-group">
+                        <label>Откуда:</label>
+                        <select name="from_warehouse_id" required>
+                            {% for wh in active_ff_warehouses %}
+                                <option value="{{ wh.id }}">{{ wh.name }}</option>
+                            {% endfor %}
+                            <option value="7">WB (FBS — резерв)</option>
+                            <option value="8">Ozon (FBS — резерв)</option>
+                            <option value="9">Яндекс.Маркет (FBS — резерв)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Куда:</label>
+                        <select name="to_warehouse_id" required>
+                            {% for wh in active_ff_warehouses %}
+                                <option value="{{ wh.id }}">{{ wh.name }} (Перемещение ФФ)</option>
+                            {% endfor %}
+                            <option value="3">WB (FBO)</option>
+                            <option value="4">Ozon (FBO)</option>
+                            <option value="5">Яндекс.Маркет (FBO)</option>
+                            <option value="7">WB (FBS)</option>
+                            <option value="8">Ozon (FBS)</option>
+                            <option value="9">Яндекс.Маркет (FBS)</option>
+                            <option value="99">Клиент</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Артикул / SKU:</label>
+                        <input type="text" name="sku" id="transfer_sku" placeholder="SKU-101" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Наименование:</label>
+                        <input type="text" id="transfer_name" placeholder="Определится автоматически" readonly style="background-color:#e2e8f0; color:#334155;">
+                    </div>
+                    <div class="form-group">
+                        <label>Количество:</label>
+                        <input type="number" name="quantity" value="1" min="1" required>
+                    </div>
+                    <button type="submit" class="btn btn-orange">Оформить отправку</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ВКЛАДКА 4: УПРАВЛЕНИЕ СКЛАДАМИ ФФ -->
+
+        <div id="tab-warehouses" class="tab-panel">
+            <div class="form-sheet">
+                <h3>🏭 Управление складами ФФ</h3>
+
+                <div class="form-group">
+                    <label>Добавить новый склад ФФ:</label>
+                    <form action="/warehouses/add" method="post" style="display:flex; gap:6px;">
+                        <input type="text" name="name" placeholder="Название склада" style="flex:1;" required>
+                        <button type="submit" class="btn-sm btn-blue" style="width:125px;">+ Добавить</button>
+                    </form>
+                </div>
+
+                <div class="form-group">
+                    <label>Переименовать склад ФФ:</label>
+                    <form action="/warehouses/rename" method="post" style="display:flex; gap:6px;">
+                        <select name="warehouse_id" style="width:130px;" required>
+                            {% for wh in active_ff_warehouses %}
+                                <option value="{{ wh.id }}">{{ wh.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" name="new_name" placeholder="Новое имя" style="flex:1;" required>
+                        <button type="submit" class="btn-sm btn-gray" style="width:125px;">Переименовать</button>
+                    </form>
+                </div>
+
+                <div class="form-group">
+                    <label>Удалить склад (в архив):</label>
+                    <form action="/warehouses/delete" method="post" style="display:flex; gap:6px;">
+                        <select name="warehouse_id" style="flex:1;" required>
+                            {% for wh in active_ff_warehouses %}
+                                <option value="{{ wh.id }}">{{ wh.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn-sm btn-red" style="width:125px;">Удалить</button>
+                    </form>
+                </div>
+
+                <div class="form-group">
+                    <label>Восстановить склад из архива:</label>
+                    <form action="/warehouses/restore" method="post" style="display:flex; gap:6px;">
+                        <select name="warehouse_name" style="flex:1;" {% if not archived_names %}disabled{% endif %} required>
+                            {% if archived_names %}
+                                {% for name in archived_names %}
+                                    <option value="{{ name }}">{{ name }}</option>
+                                {% endfor %}
+                            {% else %}
+                                <option value="">Архив удалённых складов пуст</option>
+                            {% endif %}
+                        </select>
+                        <button type="submit" class="btn-sm btn-green" style="width:125px; {% if not archived_names %}opacity:0.55; cursor:not-allowed;{% endif %}" {% if not archived_names %}disabled{% endif %}>Восстановить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ВКЛАДКА 5: ЖУРНАЛ ОПЕРАЦИЙ -->
+
+        <div id="tab-log" class="tab-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1e293b; padding-bottom:6px; margin-bottom:8px;">
+                <h3 style="margin:0; font-size:15px; color:#1e3a8a;">📜 Журнал движения товаров</h3>
+                <a href="/export-log" class="btn-sm btn-green" style="text-decoration:none;">📥 Скачать CSV</a>
+            </div>
+            <div style="height: 500px; overflow-y: auto; border: 1px solid #94a3b8; border-radius: 6px; background: white;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Дата и время</th>
+                            <th>Операция</th>
+                            <th>Арт.</th>
+                            <th>Товар</th>
+                            <th>Шт.</th>
+                            <th>Маршрут</th>
+                            <th>Остаток после</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lg in logs %}
+                        <tr>
+                            <td><strong>{{ lg.id }}</strong></td>
+                            <td style="white-space:nowrap; font-size:12px;">{{ lg.created_at }}</td>
+                            <td><strong>{{ lg.action_type }}</strong></td>
+                            <td><strong>{{ lg.sku }}</strong></td>
+                            <td>{{ lg.name }}</td>
+                            <td><strong>{{ lg.qty if lg.qty > 0 else '—' }}</strong></td>
+                            <td>{{ lg.route }}</td>
+                            <td><strong>{{ lg.balance_info or '—' }}</strong></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" style="text-align:center; color:#64748b; padding:20px;">Журнал пока пуст — совершите первую операцию</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+     <div class="msg-box">
+        <div class="msg-box-title">Сообщения</div>
+        <div class="msg-box-screen" id="msg_box_screen"></div>
+        <button type="button" class="btn btn-gray" onclick="clearMsgBox()">Reset</button>
+    </div>
+</div>
+
+<script>
+    function switchWinTab(tabId) {
+        document.querySelectorAll('.win-tab').forEach(function(t) {
+            t.classList.toggle('active', t.getAttribute('data-tab') === tabId);
+        });
+        document.querySelectorAll('.tab-panel').forEach(function(p) {
+            p.classList.toggle('active', p.id === tabId);
+        });
+        const container = document.querySelector('.tabs-container');
+        if (container) {
+            const isNarrow = (tabId === 'tab-income' || tabId === 'tab-transfer' || tabId === 'tab-warehouses');
+            container.classList.toggle('narrow-mode', isNarrow);
+        }
+        try { localStorage.setItem('checkstock_active_tab', tabId); } catch (e) {}
+    }
+
+    (function() {
+        try {
+            const savedTab = localStorage.getItem('checkstock_active_tab');
+            if (savedTab && document.getElementById(savedTab)) {
+                switchWinTab(savedTab);
+            }
+        } catch (e) {}
+    })();
+
+    (function() {
+        const skuMap = {};
+        {% for item in stocks %}
+            {% if item.sku != "—" %}
+                skuMap[{{ item.sku | tojson }}] = {{ item.name | tojson }};
+            {% endif %}
+        {% endfor %}
+
+        const skuInput = document.getElementById('income_sku');
+        const nameInput = document.getElementById('income_name');
+
+        if (skuInput && nameInput) {
+            skuInput.addEventListener('input', function() {
+                const code = this.value.trim().toUpperCase();
+                if (skuMap[code]) {
+                    nameInput.value = skuMap[code];
+                    nameInput.readOnly = true;
+                    nameInput.style.backgroundColor = '#e2e8f0';
+                } else {
+                    if (nameInput.readOnly) nameInput.value = '';
+                    nameInput.readOnly = false;
+                    nameInput.style.backgroundColor = '';
+                }
+            });
+        }
+
+        const trSkuInput = document.getElementById('transfer_sku');
+        const trNameInput = document.getElementById('transfer_name');
+
+        if (trSkuInput && trNameInput) {
+            trSkuInput.addEventListener('input', function() {
+                const code = this.value.trim().toUpperCase();
+                if (skuMap[code]) {
+                    trNameInput.value = skuMap[code];
+                    trNameInput.style.backgroundColor = '#e2e8f0';
+                } else {
+                    trNameInput.value = '';
+                    trNameInput.style.backgroundColor = '#f8fafc';
+                }
+            });
+        }
+    })();
+
+    const MSG_STORAGE_KEY = 'checkstock_right_msgs_v1';
+
+    function pushRightMessage(text, kind) {
+        if (!text) return;
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem(MSG_STORAGE_KEY) || '[]'); } catch (e) {}
+        const timeStr = new Date().toTimeString().slice(0, 8);
+        list.unshift({ text: text, kind: kind || 'ok', time: timeStr });
+        localStorage.setItem(MSG_STORAGE_KEY, JSON.stringify(list.slice(0, 40)));
+        renderRightMessages();
+    }
+
+    function clearMsgBox() {
+        localStorage.removeItem(MSG_STORAGE_KEY);
+        renderRightMessages();
+    }
+
+    function renderRightMessages() {
+        const screen = document.getElementById('msg_box_screen');
+        if (!screen) return;
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem(MSG_STORAGE_KEY) || '[]'); } catch (e) {}
+
+        if (!list.length) {
+            screen.innerHTML = '<div style="color:#94a3b8; font-size:12px; text-align:center; margin-top:40px;">Нет сообщений</div>';
+            return;
+        }
+
+        const triClass = { ok: 'tri-green', err: 'tri-red', warn: 'tri-yellow' };
+        screen.innerHTML = list.map(function(m) {
+            const cls = m.kind || 'ok';
+            const tri = triClass[cls] || 'tri-green';
+            const safeText = String(m.text)
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\[\[RED:(.*?)\]\]/g, '<strong style="color:#dc2626; font-weight:800;">$1</strong>');
+
+            return (
+                '<div class="msg-item ' + cls + '">' +
+                    '<span class="' + tri + '">▲</span>' +
+                    '<span>' + safeText + '</span>' +
+                    '<span class="msg-time">' + m.time + '</span>' +
+                '</div>'
+            );
+        }).join('');
+    }
+
+    (function() {
+        const params = new URLSearchParams(window.location.search);
+        const msg = params.get('msg');
+        if (msg) {
+            const kindParam = params.get('kind');
+            const isErr = kindParam === 'err' || (!kindParam && /запрещённая|недопустимая|не найден|нельзя|уже существует|уже закрыта|заблокировано|введите|выберите|больше нуля|тот же самый|укажите/i.test(msg));
+            const isWarn = kindParam === 'warn' || (!kindParam && /недостаточно|предупреждение|внимание|мало|отметьте/i.test(msg));
+            const kind = isErr ? 'err' : (isWarn ? 'warn' : 'ok');
+
+            pushRightMessage(msg, kind);
+            window.history.replaceState({}, document.title, window.location.pathname);
+
+            if (!isErr && !isWarn) {
+                switchWinTab('tab-tables');
+            }
+        } else {
+            clearMsgBox();
+        }
+    })();
+
+    (function() {
+        const firstCardH3 = document.querySelector('#tab-tables .card h3');
+        if (firstCardH3) {
+            firstCardH3.style.display = 'flex';
+            firstCardH3.style.justifyContent = 'space-between';
+            firstCardH3.style.alignItems = 'center';
+
+            const searchInput = document.createElement('input');
+            searchInput.type = 'text';
+            searchInput.placeholder = '🔍 Поиск по SKU или названию...';
+            searchInput.style.cssText = 'width:220px; padding:3px 8px; font-size:12px; border:1px solid #94a3b8; border-radius:5px; font-weight:normal;';
+            firstCardH3.appendChild(searchInput);
+
+            searchInput.addEventListener('input', function() {
+                const q = this.value.trim().toLowerCase();
+                document.querySelectorAll('#tab-tables .card:first-child tbody tr').forEach(function(tr) {
+                    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+        }
+    })();
+
+    (function() {
+        const stockLimits = {};
+        {% for item in stocks %}
+            {% if item.sku != "—" %}
+                {% if item.warehouse_id in market_ids %}
+                    stockLimits["{{ item.warehouse_id }}_{{ item.sku }}"] = (stockLimits["{{ item.warehouse_id }}_{{ item.sku }}"] || 0) + {{ item.reserved_qty }};
+                {% else %}
+                    stockLimits["{{ item.warehouse_id }}_{{ item.sku }}"] = {{ item.available_qty }};
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+
+        const fromSel = document.querySelector('#tab-transfer select[name="from_warehouse_id"]');
+        const skuInp = document.getElementById('transfer_sku');
+        const qtyInp = document.querySelector('#tab-transfer input[name="quantity"]');
+
+        if (fromSel && skuInp && qtyInp) {
+            const hint = document.createElement('span');
+            hint.style.cssText = 'font-size:11px; font-weight:700; margin-left:8px;';
+            qtyInp.previousElementSibling.appendChild(hint);
+
+            function updateHint() {
+                const whId = fromSel.value;
+                const sku = skuInp.value.trim().toUpperCase();
+                if (!sku) { hint.textContent = ''; return; }
+                const avail = stockLimits[whId + '_' + sku] || 0;
+                hint.textContent = '(Доступно: ' + avail + ' шт.)';
+                hint.style.color = avail > 0 ? '#166534' : '#dc2626';
+            }
+
+            fromSel.addEventListener('change', updateHint);
+            skuInp.addEventListener('input', updateHint);
+        }
+    })();
+
+    var selectedShipmentId = null;
+
+    function selectShipmentRow(row) {
+        if (!row || row.getAttribute('data-active') !== '1') return;
+
+        var rows = document.querySelectorAll('.sh-row');
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].style.backgroundColor = '';
+            var cb = rows[i].querySelector('.sh-check');
+            if (cb) cb.checked = false;
+        }
+
+        row.style.backgroundColor = '#dbeafe';
+        var activeCb = row.querySelector('.sh-check');
+        if (activeCb) activeCb.checked = true;
+
+        selectedShipmentId = row.getAttribute('data-id');
+
+        var lbl = document.getElementById('selected_sh_label');
+        if (lbl) {
+            lbl.textContent = 'Выбрано: ' + row.getAttribute('data-info');
+            lbl.style.color = '#1e3a8a';
+            lbl.style.fontWeight = '700';
+        }
+
+        var btnOk = document.getElementById('btn_sh_confirm');
+        var btnCancel = document.getElementById('btn_sh_cancel');
+        if (btnOk) {
+            btnOk.disabled = false;
+            btnOk.style.opacity = '1';
+            btnOk.style.cursor = 'pointer';
+        }
+        if (btnCancel) {
+            btnCancel.disabled = false;
+            btnCancel.style.opacity = '1';
+            btnCancel.style.cursor = 'pointer';
+        }
+    }
+
+    function submitSelectedShipment(action) {
+        if (!selectedShipmentId) {
+            pushRightMessage('Сначала отметьте птичкой строку в таблице «Товары в пути»!', 'warn');
+            return;
+        }
+        var form = document.getElementById('selected_sh_form');
+        form.action = '/shipments/' + selectedShipmentId + '/' + action;
+        form.submit();
+    }
+
+    document.querySelectorAll('form').forEach(function(f) {
+        f.addEventListener('submit', function() {
+            var btn = f.querySelector('button[type="submit"]');
+            if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+        });
+    });
+</script>
+</body>
+</html>
