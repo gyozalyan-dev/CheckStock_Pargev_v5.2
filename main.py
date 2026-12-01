@@ -130,32 +130,38 @@ def alert_redirect(msg: str, is_error: bool = False, kind: str = ""):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    for f in os.listdir(ARCHIVE_DIR):
-        if f.endswith(".json"):
-            os.remove(os.path.join(ARCHIVE_DIR, f))
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
     async with async_session() as session:
-        session.add_all([
-            Warehouse(id=1, name="Север", is_active=1), Warehouse(id=2, name="Юг", is_active=1),
-            Warehouse(id=3, name="WB", is_active=1), Warehouse(id=4, name="Ozon", is_active=1), Warehouse(id=5, name="Яндекс.Маркет", is_active=1),
-            Warehouse(id=7, name="WB", is_active=1), Warehouse(id=8, name="Ozon", is_active=1), Warehouse(id=9, name="Яндекс.Маркет", is_active=1),
-        ])
-        session.add_all([
-            Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-101", name="Органайзер", physical_qty=10,available_qty=10),
-            Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-101", name="Органайзер", physical_qty=6, available_qty=6),
-            Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-102", name="Контейнер", physical_qty=5,available_qty=5),
-            Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-103", name="Корзина", physical_qty=4, available_qty=4),
-            Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-104", name="Увлажнитель воздуха", physical_qty=20,available_qty=20),
-            Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-104", name="Увлажнитель воздуха", physical_qty=12,available_qty=12),
-            Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-105", name="Беспроводные наушники", physical_qty=35,available_qty=35),
-            Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-105", name="Беспроводные наушники", physical_qty=15,available_qty=15),
-            Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-106", name="Термокружка", physical_qty=40,available_qty=40),
-            Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-106", name="Термокружка", physical_qty=25,available_qty=25),
-
-        ])
-
-        await session.commit()
+        existing_wh = (await session.execute(select(Warehouse))).scalars().first()
+        if not existing_wh:
+            for f in os.listdir(ARCHIVE_DIR):
+                if f.endswith(".json"):
+                    os.remove(os.path.join(ARCHIVE_DIR, f))
+            session.add_all([
+                Warehouse(id=1, name="Север", is_active=1),
+                Warehouse(id=2, name="Юг", is_active=1),
+                Warehouse(id=3, name="WB", is_active=1),
+                Warehouse(id=4, name="Ozon", is_active=1),
+                Warehouse(id=5, name="Яндекс.Маркет", is_active=1),
+                Warehouse(id=7, name="WB", is_active=1),
+                Warehouse(id=8, name="Ozon", is_active=1),
+                Warehouse(id=9, name="Яндекс.Маркет", is_active=1),
+            ])
+            session.add_all([
+                Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-101", name="Органайзер", physical_qty=10, available_qty=10),
+                Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-101", name="Органайзер", physical_qty=6, available_qty=6),
+                Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-102", name="Контейнер", physical_qty=5, available_qty=5),
+                Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-103", name="Корзина", physical_qty=4, available_qty=4),
+                Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-104", name="Увлажнитель воздуха", physical_qty=20, available_qty=20),
+                Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-104", name="Увлажнитель воздуха", physical_qty=12, available_qty=12),
+                Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-105", name="Беспроводные наушники", physical_qty=35, available_qty=35),
+                Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-105", name="Беспроводные наушники", physical_qty=15, available_qty=15),
+                Stock(warehouse_id=1, warehouse_name="Север", sku="SKU-106", name="Термокружка", physical_qty=40, available_qty=40),
+                Stock(warehouse_id=2, warehouse_name="Юг", sku="SKU-106", name="Термокружка", physical_qty=25, available_qty=25),
+            ])
+            await session.commit()
     yield
 
 app = FastAPI(title="CheckStock", lifespan=lifespan)
