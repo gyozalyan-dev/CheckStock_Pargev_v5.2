@@ -3,7 +3,7 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from app.main import Base, Shipment, Stock, Warehouse, app, get_db_session
+from main import Base, Shipment, Stock, Warehouse, app, get_db_session
 import pytest
 pytestmark = pytest.mark.filterwarnings("ignore::PendingDeprecationWarning")
 
