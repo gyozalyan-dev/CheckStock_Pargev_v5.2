@@ -25,7 +25,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://checkstock:checkstock_password@db:5432/checkstock
     ports:
-      - "8000:8000"
+      - "5050:5050"
 
 volumes:
   postgres_data:
