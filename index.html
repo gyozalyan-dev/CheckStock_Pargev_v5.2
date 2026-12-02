@@ -116,9 +116,9 @@
         .win-tabs-bar {
             display: flex;
             align-items: flex-end;
-            gap: -2px;
-            padding-left: 4px;
-            padding-right: 0px;
+            gap: 3px;
+            padding-left: 6px;
+            padding-right: 6px;
             position: relative;
             z-index: 3;
         }
@@ -127,30 +127,23 @@
             font-size: 12px;
             font-weight: 700;
             color: gold;
-            background: #93c5fd;
-            border: 0px solid #93c5fd;
+            background: darkcyan;
+            border: none;
             border-bottom: none;
-            border-radius: 6px 6px 0 0;
+            border-radius: 6px 10px 0 0;
             cursor: pointer;
             position: relative;
             top: 1px;
-            user-select: none;
-        }
-        .win-tab:hover { background: #bfdbfe; }
-        .win-tab {
-            border: none;
-            background: darkcyan;
-            border-right: 1px solid green;
-            border-radius: 6px 6px 0px 0px;
             margin-right: 0;
+            user-select: none;
         }
         .win-tab:first-child {
             border-top-left-radius: 8px;
         }
         .win-tab:last-child {
             border-top-right-radius: 8px;
-            border-right: none;
         }
+
 
         .tab-panel {
             display: none;
